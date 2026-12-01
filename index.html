@@ -3525,5 +3525,56 @@ img {
   });
 })();
 </script>
+  <script>
+(()=>{
+if(window.__oneView)return;window.__oneView=1;
+
+/* تتبّع أي صوت/فيديو اشتغل عشان نوقفه لما تطلع من الصفحة */
+const media=new Set();
+const _play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){media.add(this);return _play.apply(this,arguments)};
+
+/* الصفحات اللي بتتعمل من الأول كل ما تفتحها، فنفضّيها وهي مقفولة */
+const HEAVY=["home","music","dreams","web","games"];
+
+function closeOthers(cur){
+ try{
+  /* وقّف كل صوت (راديو، قرآن، أغاني...) إلا المكالمة والأذان وقت التنبيه */
+  media.forEach(m=>{
+   if(m.srcObject)return;
+   if(/aladhan/.test(m.currentSrc||m.src||"")&&document.getElementById("pr-pop"))return;
+   try{m.pause()}catch(e){}
+  });
+
+  document.querySelectorAll("main > section.view").forEach(s=>{
+   const id=s.id.replace(/^v-/,"");
+   if(id===cur)return;
+
+   /* شيل أي iframe أو فيديو في الصفحات التانية (يوتيوب، سبوتيفاي، تيك توك...) */
+   s.querySelectorAll("iframe,video").forEach(n=>{
+    try{n.pause&&n.pause()}catch(e){}
+    n.removeAttribute("src");n.remove();
+   });
+
+   /* فرّغ الصفحات التقيلة (هتتبني تاني أول ما تفتحها) */
+   if(HEAVY.includes(id))s.replaceChildren();
+
+   /* الفرجة: صفّر المشغّل عشان يتبني من جديد لما ترجع */
+   if(id==="watch"){
+    try{W.v="";W.p=null;W.ready=false}catch(e){}
+    const e=document.getElementById("w-empty");
+    if(e){e.classList.remove("hidden");e.style.display=""}
+   }
+  });
+ }catch(e){}
+}
+
+const _go=go;
+go=function(v){
+ _go(v);
+ setTimeout(()=>closeOthers(v),0);
+};
+})();
+</script>
 </body>
 </html>
